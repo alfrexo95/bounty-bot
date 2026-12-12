@@ -17,15 +17,17 @@ PAYMENT_INFO = """
 
 # Palabras clave y patrones que indican una estafa o malware
 SCAM_PATTERNS = [
-    r"curl\s+.*\|\s*python",  # curl | python
-    r"wget\s+.*\|\s*bash",    # wget | bash
-    r"bash\s+<\(curl",        # bash <(curl...)
-    r"quickstart\.py",        # Scripts de "inicio rápido" sospechosos
-    r"private\s*key",         # Petición de clave privada
-    r"seed\s*phrase",         # Petición de frase semilla
-    r"honeypot",              # Trampas explícitas
-    r"wdoom",                 # Token específico de la estafa detectada
-    r"doomsday", "wdoom", "honeypot", "prompt-injection", "clanker"               # Proyecto específico de la estafa
+    r"curl\s+.*\|\s*python",   # curl | python
+    r"wget\s+.*\|\s*bash",     # wget | bash
+    r"bash\s+<\(curl",         # bash <(curl...)
+    r"quickstart\.py",         # Scripts de "inicio rápido" sospechosos
+    r"private\s*key",          # Petición de clave privada
+    r"seed\s*phrase",          # Petición de frase semilla
+    r"honeypot",               # Trampas explícitas
+    r"wdoom",                  # Token específico de la estafa detectada
+    r"doomsday",               # Proyecto específico de la estafa
+    r"prompt-injection",       # Inyección de prompt
+    r"clanker",                # Proyecto específico de la estafa
 ]
 
 def load_seen():
@@ -134,10 +136,11 @@ def buscar_github_web3(seen):
                         print(f"  🚨 BLOQUEADO por seguridad: {item['title'][:50]}")
                         continue
                     
-                    body = (item.get("body") or "").lower()
-                    match = re.search(r'(?:\$|USD\s*)(\d{1,5})', body, re.IGNORECASE)
+                    # Extraer monto del título y del cuerpo
+                    full_text = (item["title"] + " " + (item.get("body") or "")).lower()
+                    match = re.search(r'(?:\$|USD\s*)(\d{1,5})', full_text, re.IGNORECASE)
                     monto = f"${match.group(1)}" if match else "Ver enlace"
-                    plataforma = "MergePay" if "mergepay" in body else ("Roxonn" if "roxonn" in body else "Web3")
+                    plataforma = "MergePay" if "mergepay" in full_text else ("Roxonn" if "roxonn" in full_text else "Web3")
                     crear_notificacion(plataforma, item["title"], link, monto, seen)
         except Exception as e:
             print(f"  ❌ Error en búsqueda GitHub: {e}")
