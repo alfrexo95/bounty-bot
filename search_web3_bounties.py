@@ -17,15 +17,17 @@ PAYMENT_INFO = """
 
 # Palabras clave y patrones que indican una estafa o malware
 SCAM_PATTERNS = [
-    r"curl\s+.*\|\s*python",  # curl | python
-    r"wget\s+.*\|\s*bash",    # wget | bash
-    r"bash\s+<\(curl",        # bash <(curl...)
-    r"quickstart\.py",        # Scripts de "inicio rápido" sospechosos
-    r"private\s*key",         # Petición de clave privada
-    r"seed\s*phrase",         # Petición de frase semilla
-    r"honeypot",              # Trampas explícitas
-    r"wdoom",                 # Token específico de la estafa detectada
-    r"doomsday", "wdoom", "honeypot", "prompt-injection", "clanker"               # Proyecto específico de la estafa
+    r"curl\s+.*\|\s*python",
+    r"wget\s+.*\|\s*bash",
+    r"bash\s+<\(curl",
+    r"quickstart\.py",
+    r"private\s*key",
+    r"seed\s*phrase",
+    r"honeypot",
+    r"wdoom",
+    r"doomsday",
+    r"prompt-injection",
+    r"clanker"
 ]
 
 def load_seen():
