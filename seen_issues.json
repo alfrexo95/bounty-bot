@@ -36,3 +36,15 @@
   "6010805059",
   "6062085427"
 ]
+
+"https://github.com/Solizardking/Crust/issues/820": {
+        "title": "[Crust DeFAI bounty] DEFAI-07: reBase public evidence and exit assurance",
+        "amount": "0.25 SOL",
+        "platform": "Web3",
+        "payment_details": {
+            "BTC": "bc1qt3rukpe7qp737zj5j5xpxxmcqv90cfefhg5e00",
+            "ETH": "0xA5E6eB31868A85127B1ED82b8C760193356206ED",
+            "LTC": "ltc1qdyyg99l8ehp9aj4ehzvmefglmpl9750226k7ne",
+            "Lightning": "chieftrait089@walletofsatoshi.com"
+        }
+    }
