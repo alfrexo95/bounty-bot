@@ -147,3 +147,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+def handle_japanese_guide(issue):
+    # 处理日本語 (ja) MCP連携ガイド — x402/Base USDC クイックスタート的逻辑
+    pass
