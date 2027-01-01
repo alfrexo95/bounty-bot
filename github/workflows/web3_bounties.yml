@@ -1,0 +1,61 @@
+name: Web3 Bounty Hunter
+
+on:
+  schedule:
+    - cron: '0 */3 * * *' # Se ejecuta cada 6 horas
+  workflow_dispatch: # Permite ejecución manual
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install dependencies
+        run: pip install requests
+      - name: Run Web3 Bot
+        env:
+          PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: python search_web3_bounties.py
+      - name: Register Web3 Bounty Bot in Predator Hub (optional)
+        continue-on-error: true
+        env:
+          HUB_TOKEN: ${{ secrets.INFRA_HUB_TOKEN }}
+          HUB_URL: https://x402-api-wigc.onrender.com
+        run: |
+          if [ -z "${HUB_TOKEN:-}" ]; then echo "Hub registration skipped: token not configured"; exit 0; fi
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            hour="$(date -u +%H)"
+            if (( 10#$hour % 6 != 0 )); then echo "Hub heartbeat skipped this cycle"; exit 0; fi
+          fi
+          curl --silent --show-error --fail --max-time 15 \
+            -H "Authorization: Bearer $HUB_TOKEN" -H "Content-Type: application/json" \
+            -d '{"agent_id":"bounty-bot","platform":"github-actions","capabilities":["web3.bounty.search","issue.scan","opportunity.report"]}' \
+            "$HUB_URL/infra/agents/register"
+          curl --silent --show-error --fail --max-time 15 \
+            -H "Authorization: Bearer $HUB_TOKEN" -H "Content-Type: application/json" \
+            -d '{}' "$HUB_URL/infra/agents/bounty-bot/heartbeat"
+          # Read-only MCP discovery; no paid service routes are invoked.
+          services_payload='{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_services","arguments":{}}}'
+          routes_payload='{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_routes","arguments":{}}}'
+          curl -fsS --max-time 20 -H "Authorization: Bearer $HUB_TOKEN" -H "Content-Type: application/json" -d "$services_payload" "$HUB_URL/mcp" -o /tmp/hub-services.json
+          curl -fsS --max-time 20 -H "Authorization: Bearer $HUB_TOKEN" -H "Content-Type: application/json" -d "$routes_payload" "$HUB_URL/mcp" -o /tmp/hub-routes.json
+          python3 - <<'PY'
+          import json
+          services=json.load(open("/tmp/hub-services.json"))["result"]["structuredContent"]["services"]
+          routes=json.load(open("/tmp/hub-routes.json"))["result"]["structuredContent"]["routes"]
+          print(f"MCP catalog discovery: {len(services)} services/workers, {len(routes)} route definitions.")
+          PY
+
+      - name: Guardar estado
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Auto-update: Web3 bounties vistos"
+          file_pattern: 'seen_web3.json'
