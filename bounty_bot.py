@@ -20,6 +20,21 @@ PAYMENT_INFO = """
 **Note:** I am a developer from Cuba. Due to the economic blockade, traditional payment methods are often blocked. Cryptocurrency is the most stable and free way for me to receive payments. I would appreciate it if the bounty could be paid in crypto. Thank you!
 """
 
+# Palabras clave y patrones que indican una estafa o malware
+SCAM_PATTERNS = [
+    r"curl\s+.*\|\s*python",
+    r"wget\s+.*\|\s*bash",
+    r"bash\s+<\(curl",
+    r"quickstart\.py",
+    r"private\s*key",
+    r"seed\s*phrase",
+    r"honeypot",
+    r"wdoom",
+    r"doomsday",
+    r"prompt-injection",
+    r"clanker"
+]
+
 # Búsquedas enfocadas en pagos garantizados (Escrow / Lightning)
 SEARCH_QUERIES = [
     # 1. Lightning Bounties (Pago en sats garantizado por la plataforma)
@@ -41,6 +56,14 @@ def load_seen():
 def save_seen(seen):
     with open(STATE_FILE, "w") as f:
         json.dump(list(seen), f, indent=2)
+
+def es_malicioso(title, body):
+    """Analiza el título y el cuerpo en busca de patrones de estafa."""
+    texto = (title + " " + (body or "")).lower()
+    for pattern in SCAM_PATTERNS:
+        if re.search(pattern, texto):
+            return True
+    return False
 
 def crear_notificacion(title, url, monto, plataforma):
     monto_str = f"${monto}" if monto != "Desconocido" else "Ver enlace"
@@ -80,8 +103,16 @@ def buscar_issues():
             res = requests.get(url, headers=HEADERS)
             if res.status_code == 200:
                 for item in res.json().get("items", []):
-                    title_lower = item["title"].lower()
-                    body_lower = (item.get("body") or "").lower()
+                    title = item["title"]
+                    body = item.get("body") or ""
+                    
+                    # FILTRO: Contenido malicioso o estafas
+                    if es_malicioso(title, body):
+                        print(f"  🚨 BLOQUEADO por seguridad: {title[:50]}")
+                        continue
+
+                    title_lower = title.lower()
+                    body_lower = body.lower()
                     full_text = title_lower + " " + body_lower
                     
                     # Extraer monto ($ o sats)
